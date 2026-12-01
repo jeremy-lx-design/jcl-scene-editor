@@ -8,12 +8,12 @@
 #include "jcl_scene.h"
 
 typedef struct {
-    float yaw, pitch, dist;   /* orbit, degrees / m */
+    float yaw, pitch, dist; /* orbit, degrees / m */
     v3    target;
-    bool  top;                /* orthographic top view */
-    int   vx, vy, vw, vh;     /* viewport in framebuffer pixels (origin bottom-left) */
+    bool  top;              /* orthographic top view */
+    int   vx, vy, vw, vh;   /* viewport in framebuffer pixels (origin bottom-left) */
     int   fb_h;
-    float px_scale;           /* framebuffer px per window coordinate */
+    float px_scale;         /* framebuffer px per window coordinate */
     m4    view, proj, vp, inv_vp;
 } camera_t;
 
@@ -31,7 +31,7 @@ typedef struct {
 } sel_t;
 
 typedef struct {
-    float cut;           /* wall cutaway height */
+    float cut; /* wall cutaway height */
     bool  show_mesh;
     float mesh_alpha;
     bool  show_objects;
@@ -51,11 +51,11 @@ void rend_draw(renderer_t *r, const camera_t *c, const view_opts_t *o);
 
 typedef struct {
     sel_t sel;
-    int   handle;   /* wall end 0 / 1, or -1 */
+    int   handle; /* wall end 0 / 1, or -1 */
     float t;
     v3    p, n;
-    bool  floor;    /* hit the floor plane */
-    bool  mesh;     /* hit the scan mesh */
+    bool  floor; /* hit the floor plane */
+    bool  mesh;  /* hit the scan mesh */
 } hit_t;
 
 /*
@@ -63,10 +63,10 @@ typedef struct {
  * including the floor and the scan mesh. Wall end handles of the selected wall
  * are tested first.
  */
-bool pick(const scene_t *s, const view_opts_t *o, const objmesh_t *mesh, v3 ro, v3 rd, sel_t selected,
-          bool surfaces, hit_t *out);
+bool  pick(const scene_t *s, const view_opts_t *o, const objmesh_t *mesh, v3 ro, v3 rd, sel_t selected, bool surfaces,
+           hit_t *out);
 
 /* Height actually drawn for a wall (cutaway). */
 float wall_draw_height(const sc_wall_t *w, const view_opts_t *o);
 
-void type_color(const char *type, float out[4]);
+void  type_color(const char *type, float out[4]);

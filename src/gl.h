@@ -14,35 +14,37 @@
 #define GLAPI_CALL
 #endif
 
-typedef char GLchar;
+typedef char      GLchar;
 typedef ptrdiff_t GLsizeiptr_t;
 
 #ifndef GL_ARRAY_BUFFER
-#define GL_ARRAY_BUFFER        0x8892
+#define GL_ARRAY_BUFFER 0x8892
 #endif
 #ifndef GL_STATIC_DRAW
-#define GL_STATIC_DRAW         0x88E4
+#define GL_STATIC_DRAW 0x88E4
 #endif
 #ifndef GL_DYNAMIC_DRAW
-#define GL_DYNAMIC_DRAW        0x88E8
+#define GL_DYNAMIC_DRAW 0x88E8
 #endif
 #ifndef GL_FRAGMENT_SHADER
-#define GL_FRAGMENT_SHADER     0x8B30
+#define GL_FRAGMENT_SHADER 0x8B30
 #endif
 #ifndef GL_VERTEX_SHADER
-#define GL_VERTEX_SHADER       0x8B31
+#define GL_VERTEX_SHADER 0x8B31
 #endif
 #ifndef GL_COMPILE_STATUS
-#define GL_COMPILE_STATUS      0x8B81
+#define GL_COMPILE_STATUS 0x8B81
 #endif
 #ifndef GL_LINK_STATUS
-#define GL_LINK_STATUS         0x8B82
+#define GL_LINK_STATUS 0x8B82
 #endif
 #ifndef GL_MULTISAMPLE
-#define GL_MULTISAMPLE         0x809D
+#define GL_MULTISAMPLE 0x809D
 #endif
 
-#define GLFN(ret, name, args) typedef ret(GLAPI_CALL *PFN_##name) args; extern PFN_##name p_##name;
+#define GLFN(ret, name, args)                 \
+    typedef ret(GLAPI_CALL *PFN_##name) args; \
+    extern PFN_##name p_##name;
 GLFN(GLuint, glCreateShader, (GLenum))
 GLFN(void, glShaderSource, (GLuint, GLsizei, const GLchar *const *, const GLint *))
 GLFN(void, glCompileShader, (GLuint))
@@ -73,7 +75,7 @@ GLFN(void, glEnableVertexAttribArray, (GLuint))
 #undef GLFN
 
 /* Load the function pointers. Needs a current context. Returns false if any is missing. */
-int gl_load(void);
+int    gl_load(void);
 
 /* Compile + link a program; attribute 0 = pos, 1 = normal, 2 = color. */
 GLuint gl_program(const char *vs, const char *fs);
@@ -81,9 +83,9 @@ GLuint gl_program(const char *vs, const char *fs);
 /* A batch of colored, lit triangles or lines: 10 floats per vertex (pos, normal, rgba). */
 typedef struct {
     GLuint vao, vbo;
-    float *v;          /* CPU copy */
-    int    n, cap;     /* vertices */
-    GLenum mode;       /* GL_TRIANGLES or GL_LINES */
+    float *v;      /* CPU copy */
+    int    n, cap; /* vertices */
+    GLenum mode;   /* GL_TRIANGLES or GL_LINES */
     int    uploaded;
 } glbatch_t;
 

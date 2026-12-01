@@ -34,27 +34,48 @@ GLFN(void, glVertexAttribPointer, (GLuint, GLint, GLenum, GLboolean, GLsizei, co
 GLFN(void, glEnableVertexAttribArray, (GLuint))
 #undef GLFN
 
-int gl_load(void)
-{
+int gl_load(void) {
     int ok = 1;
-#define LOAD(name)                                                   \
-    do {                                                             \
-        p_##name = (PFN_##name)glfwGetProcAddress(#name);            \
-        if (!p_##name) { fprintf(stderr, "GL: missing %s\n", #name); ok = 0; } \
+#define LOAD(name)                                        \
+    do {                                                  \
+        p_##name = (PFN_##name)glfwGetProcAddress(#name); \
+        if (!p_##name) {                                  \
+            fprintf(stderr, "GL: missing %s\n", #name);   \
+            ok = 0;                                       \
+        }                                                 \
     } while (0)
-    LOAD(glCreateShader); LOAD(glShaderSource); LOAD(glCompileShader); LOAD(glGetShaderiv);
-    LOAD(glGetShaderInfoLog); LOAD(glCreateProgram); LOAD(glAttachShader); LOAD(glBindAttribLocation);
-    LOAD(glLinkProgram); LOAD(glGetProgramiv); LOAD(glGetProgramInfoLog); LOAD(glDeleteShader);
-    LOAD(glUseProgram); LOAD(glGetUniformLocation); LOAD(glUniformMatrix4fv); LOAD(glUniform3fv);
-    LOAD(glUniform4fv); LOAD(glUniform1f); LOAD(glGenVertexArrays); LOAD(glBindVertexArray);
-    LOAD(glDeleteVertexArrays); LOAD(glGenBuffers); LOAD(glBindBuffer); LOAD(glBufferData);
-    LOAD(glDeleteBuffers); LOAD(glVertexAttribPointer); LOAD(glEnableVertexAttribArray);
+    LOAD(glCreateShader);
+    LOAD(glShaderSource);
+    LOAD(glCompileShader);
+    LOAD(glGetShaderiv);
+    LOAD(glGetShaderInfoLog);
+    LOAD(glCreateProgram);
+    LOAD(glAttachShader);
+    LOAD(glBindAttribLocation);
+    LOAD(glLinkProgram);
+    LOAD(glGetProgramiv);
+    LOAD(glGetProgramInfoLog);
+    LOAD(glDeleteShader);
+    LOAD(glUseProgram);
+    LOAD(glGetUniformLocation);
+    LOAD(glUniformMatrix4fv);
+    LOAD(glUniform3fv);
+    LOAD(glUniform4fv);
+    LOAD(glUniform1f);
+    LOAD(glGenVertexArrays);
+    LOAD(glBindVertexArray);
+    LOAD(glDeleteVertexArrays);
+    LOAD(glGenBuffers);
+    LOAD(glBindBuffer);
+    LOAD(glBufferData);
+    LOAD(glDeleteBuffers);
+    LOAD(glVertexAttribPointer);
+    LOAD(glEnableVertexAttribArray);
 #undef LOAD
     return ok;
 }
 
-static GLuint compile(GLenum type, const char *src)
-{
+static GLuint compile(GLenum type, const char *src) {
     GLuint s = p_glCreateShader(type);
     p_glShaderSource(s, 1, &src, NULL);
     p_glCompileShader(s);
@@ -68,8 +89,7 @@ static GLuint compile(GLenum type, const char *src)
     return s;
 }
 
-GLuint gl_program(const char *vs, const char *fs)
-{
+GLuint gl_program(const char *vs, const char *fs) {
     GLuint v = compile(GL_VERTEX_SHADER, vs), f = compile(GL_FRAGMENT_SHADER, fs);
     GLuint p = p_glCreateProgram();
     p_glAttachShader(p, v);
@@ -90,8 +110,7 @@ GLuint gl_program(const char *vs, const char *fs)
     return p;
 }
 
-void gl_batch_init(glbatch_t *b, GLenum mode)
-{
+void gl_batch_init(glbatch_t *b, GLenum mode) {
     memset(b, 0, sizeof(*b));
     b->mode = mode;
     p_glGenVertexArrays(1, &b->vao);
@@ -107,17 +126,15 @@ void gl_batch_init(glbatch_t *b, GLenum mode)
     p_glBindVertexArray(0);
 }
 
-void gl_batch_clear(glbatch_t *b)
-{
-    b->n = 0;
+void gl_batch_clear(glbatch_t *b) {
+    b->n        = 0;
     b->uploaded = 0;
 }
 
-void gl_batch_vertex(glbatch_t *b, const float p[3], const float n[3], const float c[4])
-{
+void gl_batch_vertex(glbatch_t *b, const float p[3], const float n[3], const float c[4]) {
     if (b->n == b->cap) {
         b->cap = b->cap ? b->cap * 2 : 4096;
-        b->v = realloc(b->v, sizeof(float) * 10 * (size_t)b->cap);
+        b->v   = realloc(b->v, sizeof(float) * 10 * (size_t)b->cap);
     }
     float *d = b->v + 10 * b->n++;
     memcpy(d, p, 12);
@@ -125,15 +142,13 @@ void gl_batch_vertex(glbatch_t *b, const float p[3], const float n[3], const flo
     memcpy(d + 6, c, 16);
 }
 
-void gl_batch_upload(glbatch_t *b)
-{
+void gl_batch_upload(glbatch_t *b) {
     p_glBindBuffer(GL_ARRAY_BUFFER, b->vbo);
     p_glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr_t)(sizeof(float) * 10 * (size_t)b->n), b->v, GL_DYNAMIC_DRAW);
     b->uploaded = 1;
 }
 
-void gl_batch_draw(glbatch_t *b)
-{
+void gl_batch_draw(glbatch_t *b) {
     if (!b->n) return;
     if (!b->uploaded) gl_batch_upload(b);
     p_glBindVertexArray(b->vao);
@@ -141,8 +156,7 @@ void gl_batch_draw(glbatch_t *b)
     p_glBindVertexArray(0);
 }
 
-void gl_batch_free(glbatch_t *b)
-{
+void gl_batch_free(glbatch_t *b) {
     if (b->vbo) p_glDeleteBuffers(1, &b->vbo);
     if (b->vao) p_glDeleteVertexArrays(1, &b->vao);
     free(b->v);
