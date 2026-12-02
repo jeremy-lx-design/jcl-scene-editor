@@ -291,10 +291,10 @@ static void wall_geometry(renderer_t *r, const sc_wall_t *w, const view_opts_t *
 void rend_init(renderer_t *r) {
     memset(r, 0, sizeof(*r));
     r->prog    = gl_program(VS, FS);
-    r->u_mvp   = p_glGetUniformLocation(r->prog, "uMVP");
-    r->u_light = p_glGetUniformLocation(r->prog, "uLight");
-    r->u_lit   = p_glGetUniformLocation(r->prog, "uLit");
-    r->u_tint  = p_glGetUniformLocation(r->prog, "uTint");
+    r->u_mvp   = GL(glGetUniformLocation)(r->prog, "uMVP");
+    r->u_light = GL(glGetUniformLocation)(r->prog, "uLight");
+    r->u_lit   = GL(glGetUniformLocation)(r->prog, "uLit");
+    r->u_tint  = GL(glGetUniformLocation)(r->prog, "uTint");
     gl_batch_init(&r->solid, GL_TRIANGLES);
     gl_batch_init(&r->glass, GL_TRIANGLES);
     gl_batch_init(&r->lines, GL_LINES);
@@ -409,16 +409,16 @@ void rend_draw(renderer_t *r, const camera_t *c, const view_opts_t *o) {
     glDisable(GL_CULL_FACE);
     glEnable(GL_MULTISAMPLE);
 
-    p_glUseProgram(r->prog);
-    p_glUniformMatrix4fv(r->u_mvp, 1, GL_FALSE, c->vp.m);
+    GL(glUseProgram)(r->prog);
+    GL(glUniformMatrix4fv)(r->u_mvp, 1, GL_FALSE, c->vp.m);
     v3    L     = v3_norm(v3_(0.35f, 0.25f, 0.9f));
     float lv[3] = {L.x, L.y, L.z}, white[4] = {1, 1, 1, 1};
-    p_glUniform3fv(r->u_light, 1, lv);
-    p_glUniform4fv(r->u_tint, 1, white);
+    GL(glUniform3fv)(r->u_light, 1, lv);
+    GL(glUniform4fv)(r->u_tint, 1, white);
 
-    p_glUniform1f(r->u_lit, 1);
+    GL(glUniform1f)(r->u_lit, 1);
     gl_batch_draw(&r->solid);
-    p_glUniform1f(r->u_lit, 0);
+    GL(glUniform1f)(r->u_lit, 0);
     gl_batch_draw(&r->lines);
 
     glEnable(GL_BLEND);
@@ -426,24 +426,24 @@ void rend_draw(renderer_t *r, const camera_t *c, const view_opts_t *o) {
     glDepthMask(GL_FALSE);
     if (o->show_mesh && r->mesh.n) {
         float tint[4] = {1, 1, 1, o->mesh_alpha};
-        p_glUniform4fv(r->u_tint, 1, tint);
-        p_glUniform1f(r->u_lit, 1);
+        GL(glUniform4fv)(r->u_tint, 1, tint);
+        GL(glUniform1f)(r->u_lit, 1);
         gl_batch_draw(&r->mesh);
-        p_glUniform4fv(r->u_tint, 1, white);
+        GL(glUniform4fv)(r->u_tint, 1, white);
     }
-    p_glUniform1f(r->u_lit, 1);
+    GL(glUniform1f)(r->u_lit, 1);
     gl_batch_draw(&r->glass);
     glDepthMask(GL_TRUE);
 
     glDisable(GL_DEPTH_TEST);
-    p_glUniform1f(r->u_lit, 0);
+    GL(glUniform1f)(r->u_lit, 0);
     glLineWidth(2);
     gl_batch_draw(&r->overlay);
     glLineWidth(1);
 
     glDisable(GL_BLEND);
     glDisable(GL_SCISSOR_TEST);
-    p_glUseProgram(0);
+    GL(glUseProgram)(0);
 }
 
 /* ------------------------------------------------------------------ */

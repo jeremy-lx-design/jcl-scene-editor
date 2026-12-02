@@ -24,6 +24,9 @@
 #define LEFT_W         300
 #define RIGHT_W        330
 #define UNDO_MAX       200
+/* Idle: AWAKE_S after the last input, redraw only every IDLE_S (nothing moves on its own). */
+#define AWAKE_S        1.0
+#define IDLE_S         0.1
 
 typedef enum { MODE_SELECT, MODE_ADD_BOX, MODE_ADD_WALL, MODE_ADD_CAL, MODE_ADD_NODE } mode_t_;
 typedef enum { DRAG_NONE, DRAG_MOVE, DRAG_END, DRAG_ORBIT, DRAG_PAN } drag_t;
@@ -62,6 +65,8 @@ typedef struct {
     char        drop_path[512];
     char        status[256];
     double      status_until;
+    double      last_input;
+    char        title[600];
     GLFWwindow *win;
 } ed_t;
 
@@ -223,7 +228,18 @@ static void export_floorplan(void) {
 static void on_drop(GLFWwindow *w, int n, const char **paths) {
     (void)w;
     if (n > 0) snprintf(E.drop_path, sizeof(E.drop_path), "%s", paths[0]);
+    E.last_input = glfwGetTime();
 }
+
+static void touch(void) { E.last_input = glfwGetTime(); }
+static void on_cursor(GLFWwindow *w, double x, double y) { (void)w, (void)x, (void)y, touch(); }
+static void on_button(GLFWwindow *w, int b, int a, int m) { (void)w, (void)b, (void)a, (void)m, touch(); }
+static void on_scroll(GLFWwindow *w, double x, double y) { (void)w, (void)x, (void)y, touch(); }
+static void on_key(GLFWwindow *w, int k, int s, int a, int m) { (void)w, (void)k, (void)s, (void)a, (void)m, touch(); }
+static void on_char(GLFWwindow *w, unsigned c) { (void)w, (void)c, touch(); }
+static void on_flag(GLFWwindow *w, int f) { (void)w, (void)f, touch(); }
+static void on_size(GLFWwindow *w, int x, int y) { (void)w, (void)x, (void)y, touch(); }
+static void on_refresh(GLFWwindow *w) { (void)w, touch(); }
 
 /* ------------------------------------------------------------------ */
 /* Viewport interaction                                                */
@@ -874,6 +890,17 @@ int main(int argc, char **argv) {
     glfwSwapInterval(1);
     if (!gl_load()) return 1;
     glfwSetDropCallback(E.win, on_drop);
+    /* before the ImGui backend, which chains to these */
+    glfwSetCursorPosCallback(E.win, on_cursor);
+    glfwSetMouseButtonCallback(E.win, on_button);
+    glfwSetScrollCallback(E.win, on_scroll);
+    glfwSetKeyCallback(E.win, on_key);
+    glfwSetCharCallback(E.win, on_char);
+    glfwSetWindowFocusCallback(E.win, on_flag);
+    glfwSetCursorEnterCallback(E.win, on_flag);
+    glfwSetWindowIconifyCallback(E.win, on_flag);
+    glfwSetFramebufferSizeCallback(E.win, on_size);
+    glfwSetWindowRefreshCallback(E.win, on_refresh);
 
     igCreateContext(NULL);
     ImGuiIO *io     = igGetIO_Nil();
@@ -898,8 +925,11 @@ int main(int argc, char **argv) {
     E.stable            = scene_to_string(&E.scene);
     if (argc > 1) open_scene(argv[1]);
 
+    touch();
     while (!glfwWindowShouldClose(E.win)) {
-        glfwPollEvents();
+        /* a focused text field keeps its cursor blinking */
+        if (glfwGetTime() - E.last_input < AWAKE_S || io->WantTextInput) glfwPollEvents();
+        else glfwWaitEventsTimeout(IDLE_S);
         if (E.drop_path[0]) {
             open_scene(E.drop_path);
             E.drop_path[0] = '\0';
@@ -932,7 +962,10 @@ int main(int argc, char **argv) {
         char title[600];
         snprintf(title, sizeof(title), "bletrack scene - %s%s", E.scene.path[0] ? E.scene.path : "untitled",
                  E.file_dirty ? " *" : "");
-        glfwSetWindowTitle(E.win, title);
+        if (strcmp(title, E.title) != 0) { /* a Win32 round trip and a caption repaint */
+            memcpy(E.title, title, sizeof(title));
+            glfwSetWindowTitle(E.win, title);
+        }
 
         if (E.mesh_dirty) {
             rend_set_mesh(&E.rend, &E.mesh);

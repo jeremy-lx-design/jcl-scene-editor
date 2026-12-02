@@ -42,37 +42,46 @@ typedef ptrdiff_t GLsizeiptr_t;
 #define GL_MULTISAMPLE 0x809D
 #endif
 
-#define GLFN(ret, name, args)                 \
-    typedef ret(GLAPI_CALL *PFN_##name) args; \
-    extern PFN_##name p_##name;
-GLFN(GLuint, glCreateShader, (GLenum))
-GLFN(void, glShaderSource, (GLuint, GLsizei, const GLchar *const *, const GLint *))
-GLFN(void, glCompileShader, (GLuint))
-GLFN(void, glGetShaderiv, (GLuint, GLenum, GLint *))
-GLFN(void, glGetShaderInfoLog, (GLuint, GLsizei, GLsizei *, GLchar *))
-GLFN(GLuint, glCreateProgram, (void))
-GLFN(void, glAttachShader, (GLuint, GLuint))
-GLFN(void, glBindAttribLocation, (GLuint, GLuint, const GLchar *))
-GLFN(void, glLinkProgram, (GLuint))
-GLFN(void, glGetProgramiv, (GLuint, GLenum, GLint *))
-GLFN(void, glGetProgramInfoLog, (GLuint, GLsizei, GLsizei *, GLchar *))
-GLFN(void, glDeleteShader, (GLuint))
-GLFN(void, glUseProgram, (GLuint))
-GLFN(GLint, glGetUniformLocation, (GLuint, const GLchar *))
-GLFN(void, glUniformMatrix4fv, (GLint, GLsizei, GLboolean, const GLfloat *))
-GLFN(void, glUniform3fv, (GLint, GLsizei, const GLfloat *))
-GLFN(void, glUniform4fv, (GLint, GLsizei, const GLfloat *))
-GLFN(void, glUniform1f, (GLint, GLfloat))
-GLFN(void, glGenVertexArrays, (GLsizei, GLuint *))
-GLFN(void, glBindVertexArray, (GLuint))
-GLFN(void, glDeleteVertexArrays, (GLsizei, const GLuint *))
-GLFN(void, glGenBuffers, (GLsizei, GLuint *))
-GLFN(void, glBindBuffer, (GLenum, GLuint))
-GLFN(void, glBufferData, (GLenum, GLsizeiptr_t, const void *, GLenum))
-GLFN(void, glDeleteBuffers, (GLsizei, const GLuint *))
-GLFN(void, glVertexAttribPointer, (GLuint, GLint, GLenum, GLboolean, GLsizei, const void *))
-GLFN(void, glEnableVertexAttribArray, (GLuint))
+/* X(ret, name, args) for each GL function the editor uses */
+#define GL_FUNCS(X)                                                                           \
+    X(GLuint, glCreateShader, (GLenum))                                                       \
+    X(void, glShaderSource, (GLuint, GLsizei, const GLchar *const *, const GLint *))          \
+    X(void, glCompileShader, (GLuint))                                                        \
+    X(void, glGetShaderiv, (GLuint, GLenum, GLint *))                                         \
+    X(void, glGetShaderInfoLog, (GLuint, GLsizei, GLsizei *, GLchar *))                       \
+    X(GLuint, glCreateProgram, (void))                                                        \
+    X(void, glAttachShader, (GLuint, GLuint))                                                 \
+    X(void, glBindAttribLocation, (GLuint, GLuint, const GLchar *))                           \
+    X(void, glLinkProgram, (GLuint))                                                          \
+    X(void, glGetProgramiv, (GLuint, GLenum, GLint *))                                        \
+    X(void, glGetProgramInfoLog, (GLuint, GLsizei, GLsizei *, GLchar *))                      \
+    X(void, glDeleteShader, (GLuint))                                                         \
+    X(void, glUseProgram, (GLuint))                                                           \
+    X(GLint, glGetUniformLocation, (GLuint, const GLchar *))                                  \
+    X(void, glUniformMatrix4fv, (GLint, GLsizei, GLboolean, const GLfloat *))                 \
+    X(void, glUniform3fv, (GLint, GLsizei, const GLfloat *))                                  \
+    X(void, glUniform4fv, (GLint, GLsizei, const GLfloat *))                                  \
+    X(void, glUniform1f, (GLint, GLfloat))                                                    \
+    X(void, glGenVertexArrays, (GLsizei, GLuint *))                                           \
+    X(void, glBindVertexArray, (GLuint))                                                      \
+    X(void, glDeleteVertexArrays, (GLsizei, const GLuint *))                                  \
+    X(void, glGenBuffers, (GLsizei, GLuint *))                                                \
+    X(void, glBindBuffer, (GLenum, GLuint))                                                   \
+    X(void, glBufferData, (GLenum, GLsizeiptr_t, const void *, GLenum))                       \
+    X(void, glDeleteBuffers, (GLsizei, const GLuint *))                                       \
+    X(void, glVertexAttribPointer, (GLuint, GLint, GLenum, GLboolean, GLsizei, const void *)) \
+    X(void, glEnableVertexAttribArray, (GLuint))
+
+#define GLFN(ret, name, args) typedef ret(GLAPI_CALL *PFN_##name) args;
+GL_FUNCS(GLFN)
 #undef GLFN
+#define GLFN(ret, name, args) GLI_##name,
+enum { GL_FUNCS(GLFN) GLI_COUNT };
+#undef GLFN
+
+/* Loaded entry points; call as GL(glUseProgram)(prog). */
+extern GLFWglproc gl_fn[GLI_COUNT];
+#define GL(name) ((PFN_##name)gl_fn[GLI_##name])
 
 /* Load the function pointers. Needs a current context. Returns false if any is missing. */
 int    gl_load(void);
